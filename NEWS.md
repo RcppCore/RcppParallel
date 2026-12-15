@@ -1,4 +1,4 @@
-# RcppParallel (development version)
+# RcppParallel 6.2.2
 
 * On Windows, worker threads now run with the calling thread's floating-point
   control settings, including its x87 precision. R uses 64-bit x87 precision,
