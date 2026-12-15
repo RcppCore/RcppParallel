@@ -23,7 +23,7 @@ Rcpp::sourceCpp(system.file("tests/cpp/x87_control_word.cpp", package = "RcppPar
 setThreadOptions(numThreads = 2L)
 result <- x87ControlWords(100000L, 100L)
 
-if (is.null(result)) {
+if (result$caller < 0L) {
    writeLines("No x87 control word on this architecture; skipping.")
    quit(save = "no")
 }

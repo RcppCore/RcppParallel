@@ -12,12 +12,15 @@
 using namespace RcppParallel;
 using namespace Rcpp;
 
-#if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
-
+// -1 where there is no x87 control word to read
 static inline int x87ControlWord() {
+#if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
    unsigned short word;
    __asm__ __volatile__("fnstcw %0" : "=m"(word));
    return word;
+#else
+   return -1;
+#endif
 }
 
 struct ControlWordWorker : public Worker
@@ -50,7 +53,7 @@ struct ControlWordWorker : public Worker
 };
 
 // [[Rcpp::export]]
-SEXP x87ControlWords(int n, int grainSize) {
+List x87ControlWords(int n, int grainSize) {
 
    IntegerVector words(n);
    IntegerVector offThread(n);
@@ -64,12 +67,3 @@ SEXP x87ControlWords(int n, int grainSize) {
       Named("offThread") = offThread
    );
 }
-
-#else
-
-// [[Rcpp::export]]
-SEXP x87ControlWords(int n, int grainSize) {
-   return R_NilValue;
-}
-
-#endif
