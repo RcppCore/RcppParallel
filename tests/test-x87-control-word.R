@@ -14,7 +14,12 @@ Rcpp::sourceCpp(system.file("tests/cpp/x87_control_word.cpp", package = "RcppPar
 
 setThreadOptions(numThreads = 2L)
 
-backends <- c("tinythread", if (TBB_ENABLED) "tbb")
+ci <- nzchar(Sys.getenv("CI")) || identical(Sys.getenv("NOT_CRAN"), "true")
+
+# for TBB, the fix is a patch to the bundled sources; a TBB supplied through
+# TBB_LIB is not ours to patch, and on Windows would not pass
+backends <- c("tinythread", if (TBB_ENABLED && !nzchar(TBB_LIB)) "tbb")
+
 for (backend in backends) {
 
    Sys.setenv(RCPP_PARALLEL_BACKEND = backend)
@@ -25,8 +30,18 @@ for (backend in backends) {
       break
    }
 
+   offThread <- sum(result$offThread)
    fmt <- "[%s] caller control word 0x%04X; %d elements computed off the calling thread"
-   writeLines(sprintf(fmt, backend, result$caller, sum(result$offThread)))
+   writeLines(sprintf(fmt, backend, result$caller, offThread))
+
+   # if the calling thread did all of the work, there is nothing to compare.
+   # that is expected with a single core, but anywhere else it would mean this
+   # test had quietly stopped testing; CI machines are where we can insist
+   if (offThread == 0L) {
+      assert(!ci || defaultNumThreads() < 2L)
+      writeLines(sprintf("[%s] no worker threads took part; skipping.", backend))
+      next
+   }
 
    assert(all(result$words == result$caller))
 

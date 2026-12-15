@@ -6,6 +6,8 @@
 #include <Rcpp.h>
 #include <RcppParallel.h>
 
+#include <atomic>
+#include <chrono>
 #include <thread>
 
 // [[Rcpp::depends(RcppParallel)]]
@@ -28,22 +30,44 @@ struct ControlWordWorker : public Worker
    RVector<int> words;
    RVector<int> offThread;
    std::thread::id caller;
+   std::atomic<bool> workerSeen;
+   std::atomic<bool> gaveUp;
 
    ControlWordWorker(IntegerVector words, IntegerVector offThread)
-      : words(words), offThread(offThread), caller(std::this_thread::get_id())
+      : words(words),
+        offThread(offThread),
+        caller(std::this_thread::get_id()),
+        workerSeen(false),
+        gaveUp(false)
    {
+   }
+
+   // Left to itself, the calling thread can finish the whole range before
+   // another thread has woken up, leaving nothing to compare. Hold it back
+   // until one has started on the range -- or until it is clear that none
+   // will, as when there is only one core to run on.
+   void awaitWorker() {
+
+      using namespace std::chrono;
+      steady_clock::time_point deadline = steady_clock::now() + seconds(5);
+
+      while (!workerSeen && !gaveUp) {
+         if (steady_clock::now() > deadline)
+            gaveUp = true;
+         else
+            std::this_thread::sleep_for(milliseconds(1));
+      }
    }
 
    void operator()(std::size_t begin, std::size_t end) {
 
       int word = x87ControlWord();
-      int off = std::this_thread::get_id() != caller;
+      bool off = std::this_thread::get_id() != caller;
 
-      // chunks that finish instantly all get run by the calling thread;
-      // take long enough that the scheduler hands some to other threads
-      volatile double sink = 0.0;
-      for (int k = 0; k < 20000; k++)
-         sink = sink + k;
+      if (off)
+         workerSeen = true;
+      else
+         awaitWorker();
 
       for (std::size_t i = begin; i < end; i++) {
          words[i] = word;
