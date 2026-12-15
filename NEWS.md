@@ -1,5 +1,18 @@
 # RcppParallel (development version)
 
+* On Windows, worker threads now run with the calling thread's floating-point
+  control settings, including its x87 precision. R uses 64-bit x87 precision,
+  but Windows starts new threads at 53-bit, and MinGW's `exp()`, `erfc()` and
+  `long double` arithmetic depend on that setting. Values computed on a worker
+  could therefore differ in their last few bits from the same computation on
+  the calling thread, so that a `parallelFor()` did not always reproduce the
+  equivalent serial loop. With the TBB backend this was a regression in
+  RcppParallel 6.0.0: the bundled oneTBB copies the caller's settings to its
+  workers, but left out the precision bits. That is fixed within the TBB
+  library, so packages need not be rebuilt. The tinythread backend has always
+  behaved this way; packages using it need to be rebuilt to pick up the fix.
+  (#281, miraisolutions/rTRNG#43)
+
 
 # RcppParallel 6.2.1
 
