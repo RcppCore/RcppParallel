@@ -253,6 +253,7 @@ namespace d1 {
 // they keep the 53-bit default Windows gives new threads, and their results
 // differ from the calling thread's. _control87 cannot carry precision control
 // on x64, so MinGW takes the fstcw / fldcw implementation below instead.
+// https://github.com/uxlfoundation/oneTBB/issues/2335
 #if (_WIN32) && !(__MINGW32__ && (__TBB_x86_32 || __TBB_x86_64))
 // API to retrieve/update FPU control setting
 #define __TBB_CPU_CTL_ENV_PRESENT 1
