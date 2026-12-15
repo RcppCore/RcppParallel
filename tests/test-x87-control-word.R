@@ -17,8 +17,10 @@ setThreadOptions(numThreads = 2L)
 ci <- nzchar(Sys.getenv("CI")) || identical(Sys.getenv("NOT_CRAN"), "true")
 
 # for TBB, the fix is a patch to the bundled sources; a TBB supplied through
-# TBB_LIB is not ours to patch, and on Windows would not pass
-backends <- c("tinythread", if (TBB_ENABLED && !nzchar(TBB_LIB)) "tbb")
+# TBB_LIB, whether at configure time or in the environment when the package
+# was loaded, is not ours to patch, and on Windows would not pass
+bundled <- TBB_ENABLED && identical(tbbLibraryPath(), archSystemFile("lib"))
+backends <- c("tinythread", if (bundled) "tbb")
 
 for (backend in backends) {
 
