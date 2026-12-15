@@ -11,7 +11,7 @@
   workers, but left out the precision bits. That is fixed within the TBB
   library, so packages need not be rebuilt. The tinythread backend has always
   behaved this way; packages using it need to be rebuilt to pick up the fix.
-  (miraisolutions/rTRNG#43)
+  (#281, miraisolutions/rTRNG#43)
 
 
 # RcppParallel 6.2.1
