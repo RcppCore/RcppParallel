@@ -248,7 +248,12 @@ T machine_reverse_bits(T src) {
 
 namespace d1 {
 
-#if (_WIN32)
+// MinGW uses x87 for 'long double' and for much of its libm (exp, erfc, ...),
+// so worker threads need the caller's precision control as well; without it
+// they keep the 53-bit default Windows gives new threads, and their results
+// differ from the calling thread's. _control87 cannot carry precision control
+// on x64, so MinGW takes the fstcw / fldcw implementation below instead.
+#if (_WIN32) && !(__MINGW32__ && (__TBB_x86_32 || __TBB_x86_64))
 // API to retrieve/update FPU control setting
 #define __TBB_CPU_CTL_ENV_PRESENT 1
 struct cpu_ctl_env {
